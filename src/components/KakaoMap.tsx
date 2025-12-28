@@ -14,17 +14,35 @@ export default function KakaoMap({ restaurants, onMarkerClick, center }: KakaoMa
     const mapInstanceRef = useRef<kakao.maps.Map | null>(null);
     const markersRef = useRef<kakao.maps.Marker[]>([]);
     const [isLoaded, setIsLoaded] = useState(false);
+    const [error, setError] = useState<string>('');
 
     // Initialize Kakao Maps
     useEffect(() => {
+        const apiKey = process.env.NEXT_PUBLIC_KAKAO_MAP_APP_KEY;
+
+        // Debug logging
+        console.log('Kakao API Key:', apiKey ? 'exists' : 'missing');
+
+        if (!apiKey) {
+            setError('Kakao Maps API 키가 설정되지 않았습니다. 환경변수를 확인해주세요.');
+            return;
+        }
+
         const script = document.createElement('script');
-        script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${process.env.NEXT_PUBLIC_KAKAO_MAP_APP_KEY}&autoload=false`;
+        script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${apiKey}&autoload=false`;
         script.async = true;
 
         script.onload = () => {
+            console.log('Kakao Maps SDK loaded');
             window.kakao.maps.load(() => {
+                console.log('Kakao Maps ready');
                 setIsLoaded(true);
             });
+        };
+
+        script.onerror = () => {
+            console.error('Failed to load Kakao Maps SDK');
+            setError('Kakao Maps SDK 로드 실패. API 키 또는 도메인 설정을 확인해주세요.');
         };
 
         document.head.appendChild(script);
@@ -131,9 +149,26 @@ export default function KakaoMap({ restaurants, onMarkerClick, center }: KakaoMa
     return (
         <div className="relative w-full h-full">
             <div ref={mapRef} className="w-full h-full" />
-            {!isLoaded && (
+            {!isLoaded && !error && (
                 <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
                     <div className="animate-spin rounded-full h-12 w-12 border-4 border-purple-500 border-t-transparent"></div>
+                </div>
+            )}
+            {error && (
+                <div className="absolute inset-0 flex items-center justify-center bg-red-50 p-8">
+                    <div className="max-w-md text-center">
+                        <div className="text-6xl mb-4">⚠️</div>
+                        <h3 className="text-xl font-bold text-red-900 mb-2">지도 로드 실패</h3>
+                        <p className="text-red-700 mb-4">{error}</p>
+                        <div className="text-sm text-red-600 bg-red-100 p-4 rounded-lg text-left">
+                            <p className="font-semibold mb-2">확인 사항:</p>
+                            <ul className="list-disc list-inside space-y-1">
+                                <li>Vercel 환경변수에 NEXT_PUBLIC_KAKAO_MAP_APP_KEY 설정</li>
+                                <li>Kakao Developers에서 도메인 등록 확인</li>
+                                <li>재배포 후 브라우저 캐시 삭제</li>
+                            </ul>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
