@@ -74,7 +74,9 @@ export default function KakaoMap({ restaurants, onMarkerClick, center }: KakaoMa
             window.kakao.maps.ControlPosition.RIGHT
         );
 
-        // Get current location
+        // Note: Geolocation disabled to keep map centered on Seoul where restaurants are
+        // Uncomment below to enable auto-centering on user location
+        /*
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
@@ -85,6 +87,7 @@ export default function KakaoMap({ restaurants, onMarkerClick, center }: KakaoMa
                 () => console.log('Geolocation permission denied')
             );
         }
+        */
     }, [isLoaded, center]);
 
     // Update markers
