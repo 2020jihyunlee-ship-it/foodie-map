@@ -7,8 +7,8 @@ import SearchResultModal from '@/components/SearchResultModal';
 import RestaurantPopup from '@/components/RestaurantPopup';
 import { Restaurant, SearchResult } from '@/types';
 
-// Dynamic import for NaverMap (no SSR)
-const NaverMap = dynamic(() => import('@/components/NaverMap'), {
+// Dynamic import for KakaoMap (no SSR)
+const KakaoMap = dynamic(() => import('@/components/KakaoMap'), {
   ssr: false,
   loading: () => (
     <div className="w-full h-full flex items-center justify-center bg-gray-100">
@@ -88,7 +88,7 @@ export default function Home() {
 
       {/* Map */}
       <div className="absolute inset-0">
-        <NaverMap
+        <KakaoMap
           restaurants={mockRestaurants}
           onMarkerClick={handleMarkerClick}
           center={mapCenter}
