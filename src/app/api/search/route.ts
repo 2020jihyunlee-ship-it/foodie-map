@@ -1,31 +1,79 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Mock search results (in production, use Naver/Kakao Place API)
-const mockPlaces = [
-    { name: '이차돌 신설동점', address: '서울특별시 종로구 종로 405 1층', lat: 37.5765, lng: 127.0245, category: '한식>소고기구이' },
-    { name: '이차돌 플러스 돌곶이역점', address: '서울특별시 성북구 돌곶이로 62 1층', lat: 37.6015, lng: 127.0395, category: '한식>소고기구이' },
-    { name: '이차돌 도래울점', address: '서울특별시 서초구 신반포로 270', lat: 37.4965, lng: 127.0145, category: '한식>소고기구이' },
-    { name: '스타벅스 시청역점', address: '서울특별시 중구 세종대로 110', lat: 37.5662, lng: 126.9775, category: '카페' },
-    { name: '맛있는 국밥집', address: '서울특별시 중구 을지로 123', lat: 37.5665, lng: 126.985, category: '한식>국밥' },
-];
+interface KakaoPlace {
+    id: string;
+    place_name: string;
+    address_name: string;
+    road_address_name: string;
+    x: string;
+    y: string;
+    category_name: string;
+    phone: string;
+    place_url: string;
+}
+
+interface KakaoSearchResponse {
+    documents: KakaoPlace[];
+    meta: {
+        total_count: number;
+        pageable_count: number;
+        is_end: boolean;
+    };
+}
 
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
-    const query = searchParams.get('query')?.toLowerCase() || '';
+    const query = searchParams.get('query') || '';
 
     if (!query) {
         return NextResponse.json({ results: [] });
     }
 
-    // Filter mock data (in production, call external API)
-    const results = mockPlaces.filter(
-        (place) =>
-            place.name.toLowerCase().includes(query) ||
-            place.address.toLowerCase().includes(query)
-    );
+    const REST_API_KEY = process.env.KAKAO_REST_API_KEY;
 
-    // Simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (!REST_API_KEY) {
+        console.error('KAKAO_REST_API_KEY is not set');
+        // Fallback to mock data if API key is not set
+        return NextResponse.json({
+            results: [
+                { id: '1', name: '검색 결과 없음', address: 'API 키가 설정되지 않았습니다', lat: 37.5665, lng: 126.978, category: '' }
+            ]
+        });
+    }
 
-    return NextResponse.json({ results });
+    try {
+        const response = await fetch(
+            `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(query)}&size=15`,
+            {
+                headers: {
+                    Authorization: `KakaoAK ${REST_API_KEY}`,
+                },
+                cache: 'no-store',
+            }
+        );
+
+        if (!response.ok) {
+            console.error('Kakao API error:', response.status, response.statusText);
+            return NextResponse.json({ results: [], error: 'Search failed' });
+        }
+
+        const data: KakaoSearchResponse = await response.json();
+
+        const results = data.documents.map((place) => ({
+            id: place.id,
+            name: place.place_name,
+            address: place.road_address_name || place.address_name,
+            lat: parseFloat(place.y),
+            lng: parseFloat(place.x),
+            category: place.category_name,
+            phone: place.phone,
+            placeUrl: place.place_url,
+        }));
+
+        return NextResponse.json({ results });
+    } catch (error) {
+        console.error('Search error:', error);
+        return NextResponse.json({ results: [], error: 'Search failed' });
+    }
 }
+
